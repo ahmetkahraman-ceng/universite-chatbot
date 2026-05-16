@@ -1,0 +1,61 @@
+// Veritabanı bağlantı ayarları
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver" // Eğer MySQL kullanıyorsan burayı "mysql" yap
+  url      = env("DATABASE_URL")
+}
+
+// 1. KULLANICI MODELİ
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  password  String
+  createdAt DateTime @default(now())
+
+  // İlişkiler
+  chats     Chat[]
+  memories  Memory[] // Hafıza özelliği için yeni ilişki
+}
+
+// 2. SOHBET MODELİ (Her bir konuşma başlığı)
+model Chat {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String?  // EKLENDİ: Sohbet başlığı için
+  shareSlug String?  @unique // EKLENDİ: Paylaşım linki için benzersiz kod (örn: 'aX9d2k')
+  createdAt DateTime @default(now())
+
+  // İlişkiler
+  user     User      @relation(fields: [userId], references: [id])
+  messages Message[]
+}
+
+// 3. MESAJ MODELİ (Sohbetin içindeki yazışmalar)
+model Message {
+  id        Int      @id @default(autoincrement())
+  chatId    Int
+  role      String   // 'user' veya 'assistant'
+  content   String
+  createdAt DateTime @default(now())
+
+  // İlişkiler
+  chat Chat @relation(fields: [chatId], references: [id])
+}
+
+// 4. HAFIZA MODELİ (YENİ - Kullanıcı bilgilerini saklar)
+model Memory {
+  id     Int    @id @default(autoincrement())
+  userId Int
+  key    String // Örn: "name", "job", "age"
+  value  String // Örn: "Ahmet", "Mühendis", "25"
+
+  // İlişkiler
+  user User @relation(fields: [userId], references: [id])
+
+  // Aynı kullanıcı için aynı anahtardan (key) sadece bir tane olabilir.
+  // Bu sayede "İsmim Mehmet" dedikten sonra "İsmim Ali" dersen eskisini güncelleriz.
+  @@unique([userId, key])
+}
